@@ -26,6 +26,7 @@ export default function App() {
   const [musicOn, setMusicOn] = useState(true);
   const [vibOn, setVibOn] = useState(true);
   const [gameKey, setGameKey] = useState(0);
+  const [lobbyKey, setLobbyKey] = useState(0);
   const lobbyRef = useRef(null);
   const [setupGame, setSetupGame] = useState(null);
   const [selectedMode, setSelectedMode] = useState("ai");
@@ -117,6 +118,7 @@ export default function App() {
     setWebKey((k) => k + 1);
     if (lobbyRef.current) lobbyRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + sfxOn + ",false,'home');true;");
     setGameKey(0);
+    if (lobbyRef.current) lobbyRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + sfxOn + ",false,'home');true;");
     setActiveSession({ game, mode, bots });
   };
 
@@ -184,6 +186,7 @@ export default function App() {
       h(TextInput, { value: searchText, onChangeText: setSearchText, placeholder: "Search 32 offline games...", placeholderTextColor: theme.subtext, style: [styles.searchInput, { color: theme.text }], autoFocus: true })
     ),
     h(View, { pointerEvents: "none", style: { position: "absolute", width: 1, height: 1, opacity: 0.01 } }, h(WebView, { ref: lobbyRef, originWhitelist: ["*"], source: { html: "<!DOCTYPE html><html><body><script>" + AUDIO_SCRIPT + ";window.updateAudioSettings(true,true,'home');</script></body></html>" }, javaScriptEnabled: true, mediaPlaybackRequiresUserAction: false, onLoadEnd: () => { if (lobbyRef.current) lobbyRef.current.injectJavaScript("window.updateAudioSettings(" + sfxOn + "," + (musicOn && !activeSession) + ",'home');true;"); } })),
+    h(View, { pointerEvents: "none", style: { position: "absolute", width: 1, height: 1, opacity: 0.01 } }, h(WebView, { key: "lobby-" + lobbyKey, ref: lobbyRef, originWhitelist: ["*"], source: { html: "<!DOCTYPE html><html><body ontouchstart=\"\"><script>" + AUDIO_SCRIPT + "\nif(window.updateAudioSettings)window.updateAudioSettings(" + sfxOn + "," + (musicOn && !activeSession) + ",'home');</script></body></html>" }, javaScriptEnabled: true, mediaPlaybackRequiresUserAction: false })),
     h(FlatList, { data: displayedGames, keyExtractor: (item) => item.id, numColumns: 2, ListHeaderComponent: renderHero,
       renderItem: renderCard, contentContainerStyle: styles.gridContent, columnWrapperStyle: styles.gridRow, showsVerticalScrollIndicator: false }),
     h(Modal, { visible: drawerOpen, transparent: true, animationType: "fade", onRequestClose: () => setDrawerOpen(false) },
@@ -208,7 +211,7 @@ h(Text, { style: [styles.drawerItemText, { color: theme.text }] }, m === "system
 )),
 h(Text, { style: [styles.sectionLabel, { color: theme.subtext }] }, "AUDIO & ALERTS"),
 h(View, { style: styles.switchRow }, h(Text, { style: { color: theme.text, fontSize: 15 } }, "SFX Sound"), h(Switch, { value: sfxOn, onValueChange: (v) => { setSfxOn(v); persist({ sfxOn: v }); } })),
-h(View, { style: styles.switchRow }, h(Text, { style: { color: theme.text, fontSize: 15 } }, "Background Music"), h(Switch, { value: musicOn, onValueChange: (v) => { setMusicOn(v); persist({ musicOn: v }); if (lobbyRef.current) lobbyRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + sfxOn + "," + (v && !activeSession) + ",'home');true;"); } })),
+h(View, { style: styles.switchRow }, h(Text, { style: { color: theme.text, fontSize: 15 } }, "Background Music"), h(Switch, { value: musicOn, onValueChange: (v) => { setMusicOn(v); persist({ musicOn: v }); if (lobbyRef.current) lobbyRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + sfxOn + "," + (v && !activeSession) + ",'home');true;"); if (lobbyRef.current) lobbyRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + sfxOn + "," + (v && !activeSession) + ",'home');true;"); } })),
 h(View, { style: styles.switchRow },
 h(View, { style: { flex: 1 } }, h(Text, { style: { color: theme.text, fontSize: 15 } }, "12h Reminder"), h(Text, { style: { color: theme.subtext, fontSize: 11 } }, "Offline alert every 12h")),
 h(Switch, { value: notifEnabled, onValueChange: (v) => { setNotifEnabled(v); persist({ notifEnabled: v }); configureOfflineReminders(v); } })
