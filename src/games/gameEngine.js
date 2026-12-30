@@ -62,7 +62,7 @@ export function getGameHtml(game, mode, bots, theme, sfxOn, musicOn, vibOn, audi
     + "if(window.updateAudioSettings)window.updateAudioSettings(" + (!!sfxOn) + "," + (!!musicOn) + ",\"" + game.id + "\");\n"
     + "const c=document.getElementById(\"c\"),ctx=c.getContext(\"2d\"),st=document.getElementById(\"status\");\n"
     + "var isOverShown=false;function showDash(t){if(isOverShown)return;isOverShown=true;var ov=document.getElementById(\"ov\");if(ov){document.getElementById(\"ovScore\").innerText=t;ov.style.display=\"flex\";}}\n"
-    + "function setStatus(t){st.innerText=t;if(/Wins|Win!|Victory|Defeated|Over|Crashed|All Out|Solved|Full Time|Time Up|Finished|Trapped|Draw|Checkmate|Stalemate|Caught|Invaded|Sliced|Missed|Hit Another|3 Mistakes|Out of Moves/i.test(t)){setTimeout(function(){showDash(st.innerText);},320);}}\n"
+    + "function setStatus(t){st.innerText=t;if(/Wins|Win!|You Win|Victory|Defeated|Game Over|Over!|Crashed|All Out|Solved|Full Time|Time Up|Finished|Trapped|Draw|Checkmate|Stalemate|Caught|Invaded|Sliced|Missed|Hit Another|3 Mistakes|Out of Moves|No Moves/i.test(t)){setTimeout(function(){showDash(st.innerText);},320);}}\n"
     + "function report(v){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:\"SCORE\",value:v}));}\n"
     + PACK1_JS + "\n" + PACK2_JS + "\n" + PACK3_JS + "\n"
     + "try{init_" + game.id + "(c,ctx,\"" + mode + "\"," + (game.id === "ludo" || game.id === "snakesladders" ? (bots + ",report") : "report") + ");}catch(e){setStatus(\"Error: \"+e.message);}"
