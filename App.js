@@ -30,13 +30,32 @@ export default function App() {
   const [activeSession, setActiveSession] = useState(null);
   const [webKey, setWebKey] = useState(0);
   const webRef = useRef(null);
+  const homeAudioRef = useRef(null);
+  const homeAudioHtml = useMemo(() => "<!DOCTYPE html><html><body><script>" + AUDIO_SCRIPT + ";window.updateAudioSettings(true,true,'home');</script></body></html>", []);
 
+  const totalTrophies = useMemo(() => Object.values(scores).reduce((a, b) => a + (Number(b) > 0 ? 1 : 0), 0), [scores]);
+  const isDark = theme.mode === "dark";
+  const renderHomeBackdrop = () => h(View, { pointerEvents: "none", style: StyleSheet.absoluteFill },
+    h(View, { style: { position: "absolute", top: -70, right: -60, width: 250, height: 250, borderRadius: 125, backgroundColor: isDark ? "rgba(0,245,212,0.11)" : "rgba(245,158,11,0.16)" } }),
+    h(View, { style: { position: "absolute", top: 240, left: -80, width: 240, height: 240, borderRadius: 120, backgroundColor: isDark ? "rgba(168,85,247,0.11)" : "rgba(236,72,153,0.11)" } }),
+    h(View, { style: { position: "absolute", bottom: -60, right: -40, width: 260, height: 260, borderRadius: 130, backgroundColor: isDark ? "rgba(59,130,246,0.12)" : "rgba(16,185,129,0.13)" } })
+  );
+  const renderHeroBanner = () => h(View, { style: { marginBottom: 14, borderRadius: 20, padding: 16, borderWidth: 1.5, borderColor: isDark ? "rgba(0,245,212,0.38)" : "rgba(217,119,6,0.35)", backgroundColor: isDark ? "#131C31" : "#FFFBEB", flexDirection: "row", alignItems: "center", justifyContent: "space-between" } },
+    h(View, { style: { flex: 1, paddingRight: 10 } },
+      h(Text, { style: { fontSize: 11, fontWeight: "800", letterSpacing: 1.2, color: theme.accent } }, isDark ? "NEON ARCADE EDITION" : "SUNLIT CLASSIC EDITION"),
+      h(Text, { style: { fontSize: 17, fontWeight: "900", color: theme.text, marginTop: 3 } }, "32 Offline Mini-Games"),
+      h(Text, { style: { fontSize: 12, color: theme.subtext, marginTop: 3 } }, "Games Conquered: " + totalTrophies + " / 32 • Zero Internet Needed")
+    ),
+    h(View, { style: { width: 54, height: 54, borderRadius: 18, backgroundColor: isDark ? "rgba(0,245,212,0.16)" : "rgba(245,158,11,0.2)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.accent } },
+      h(Ionicons, { name: isDark ? "planet" : "sunny", size: 28, color: theme.accent })
+    )
+  );
   const activeThemeKey = themePref === "system" ? (sysScheme === "light" ? "light" : "dark") : themePref;
   const theme = THEMES[activeThemeKey];
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (activeSession) { setActiveSession(null); return true; }
+      if (activeSession) { setActiveSession(null); if (homeAudioRef.current) homeAudioRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + sfxOn + "," + musicOn + ",'home');true;"); return true; }
       if (setupGame) { setSetupGame(null); return true; }
       if (drawerOpen) { setDrawerOpen(false); return true; }
       return false;
@@ -111,11 +130,12 @@ export default function App() {
     persist({ recentIds: nextRecent });
     setSetupGame(null);
     setWebKey((k) => k + 1);
+    if (homeAudioRef.current) homeAudioRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + sfxOn + ",false,'home');true;");
     setActiveSession({ game, mode, bots });
   };
 
   const syncWebAudio = (ns, nm) => {
-    if (webRef.current) webRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + ns + "," + nm + ");true;");
+    if (webRef.current) webRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + ns + "," + nm + ",'" + (activeSession ? activeSession.game.id : "home") + "');true;");
   };
 
   const handleWebMessage = (event) => {
@@ -135,13 +155,15 @@ export default function App() {
   const renderCard = ({ item }) => {
     if (item.comingSoon) {
       return h(View, { style: [styles.card, { backgroundColor: theme.comingSoonBg, borderColor: theme.cardBorder, borderStyle: "dashed" }] },
-        h(View, { style: [styles.iconCircle, { backgroundColor: theme.accentSoft }] }, h(Ionicons, { name: "hourglass-outline", size: 32, color: theme.accent })),
+        h(View, { style: { position: "absolute", top: 0, left: 18, right: 18, height: 3, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, backgroundColor: item.color } }),
+      h(View, { style: [styles.iconCircle, { backgroundColor: theme.accentSoft }] }, h(Ionicons, { name: "hourglass-outline", size: 32, color: theme.accent })),
         h(Text, { style: [styles.gameTitle, { color: theme.subtext }], numberOfLines: 1 }, "More Coming Soon..."),
         h(Text, { style: { fontSize: 11, color: theme.subtext, marginTop: 4 } }, "Stay Tuned!")
       );
     }
     const isFav = favs.includes(item.id), best = scores[item.id] || 0;
     return h(TouchableOpacity, { activeOpacity: 0.82, onPress: () => handleCardPress(item), style: [styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }] },
+      h(View, { style: { position: "absolute", top: 0, left: 18, right: 18, height: 3, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, backgroundColor: item.color } }),
       h(View, { style: [styles.iconCircle, { backgroundColor: item.color + "22" }] }, h(Ionicons, { name: item.icon, size: 34, color: item.color })),
       h(Text, { style: [styles.gameTitle, { color: theme.text }], numberOfLines: 1 }, item.name),
       h(View, { style: styles.cardBottomRow },
@@ -157,6 +179,7 @@ export default function App() {
   };
 
   return h(SafeAreaView, { style: [styles.container, { backgroundColor: theme.bg }] },
+    renderHomeBackdrop(),
     h(StatusBar, { barStyle: theme.mode === "dark" ? "light-content" : "dark-content", backgroundColor: theme.header }),
     h(View, { style: [styles.header, { backgroundColor: theme.header, borderBottomColor: theme.cardBorder }] },
       h(TouchableOpacity, { onPress: () => setDrawerOpen(true), style: styles.iconBtn }, h(Ionicons, { name: "menu", size: 26, color: theme.text })),
@@ -176,7 +199,9 @@ export default function App() {
       h(Ionicons, { name: "search", size: 18, color: theme.subtext }),
       h(TextInput, { value: searchText, onChangeText: setSearchText, placeholder: "Search 32 offline games...", placeholderTextColor: theme.subtext, style: [styles.searchInput, { color: theme.text }], autoFocus: true })
     ),
-    h(FlatList, { data: displayedGames, keyExtractor: (item) => item.id, numColumns: 2, renderItem: renderCard, contentContainerStyle: styles.gridContent, columnWrapperStyle: styles.gridRow, showsVerticalScrollIndicator: false }),
+    h(View, { style: { width: 0, height: 0, overflow: "hidden" } }, h(WebView, { ref: homeAudioRef, originWhitelist: ["*"], source: { html: homeAudioHtml }, javaScriptEnabled: true, mediaPlaybackRequiresUserAction: false, onLoadEnd: () => { if (homeAudioRef.current) homeAudioRef.current.injectJavaScript("window.updateAudioSettings(" + sfxOn + "," + (musicOn && !activeSession) + ",'home');true;"); } })),
+    h(FlatList, { data: displayedGames, keyExtractor: (item) => item.id, numColumns: 2, ListHeaderComponent: renderHeroBanner,
+      renderItem: renderCard, contentContainerStyle: styles.gridContent, columnWrapperStyle: styles.gridRow, showsVerticalScrollIndicator: false }),
     h(Modal, { visible: drawerOpen, transparent: true, animationType: "fade", onRequestClose: () => setDrawerOpen(false) },
       h(View, { style: styles.drawerOverlay },
         h(ScrollView, { style: [styles.drawerPanel, { backgroundColor: theme.drawer, borderRightColor: theme.cardBorder }] },
@@ -199,16 +224,16 @@ h(Text, { style: [styles.drawerItemText, { color: theme.text }] }, m === "system
 )),
 h(Text, { style: [styles.sectionLabel, { color: theme.subtext }] }, "AUDIO & ALERTS"),
 h(View, { style: styles.switchRow }, h(Text, { style: { color: theme.text, fontSize: 15 } }, "SFX Sound"), h(Switch, { value: sfxOn, onValueChange: (v) => { setSfxOn(v); persist({ sfxOn: v }); } })),
-h(View, { style: styles.switchRow }, h(Text, { style: { color: theme.text, fontSize: 15 } }, "Background Music"), h(Switch, { value: musicOn, onValueChange: (v) => { setMusicOn(v); persist({ musicOn: v }); } })),
+h(View, { style: styles.switchRow }, h(Text, { style: { color: theme.text, fontSize: 15 } }, "Background Music"), h(Switch, { value: musicOn, onValueChange: (v) => { setMusicOn(v); persist({ musicOn: v }); if (homeAudioRef.current) homeAudioRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + sfxOn + "," + (v && !activeSession) + ",'home');true;"); } })),
 h(View, { style: styles.switchRow },
 h(View, { style: { flex: 1 } }, h(Text, { style: { color: theme.text, fontSize: 15 } }, "12h Reminder"), h(Text, { style: { color: theme.subtext, fontSize: 11 } }, "Offline alert every 12h")),
 h(Switch, { value: notifEnabled, onValueChange: (v) => { setNotifEnabled(v); persist({ notifEnabled: v }); configureOfflineReminders(v); } })
 ),
-h(TouchableOpacity, { onPress: () => Alert.alert("About & Privacy Policy","Pocket Games v1.0.1 - Developer: Khadem Sadman Basir - 100% Offline App. © 2026 Khadem Sadman Basir. All Rights Reserved."), style: [styles.drawerItem, { marginTop: 10 }] },
+h(TouchableOpacity, { onPress: () => Alert.alert("About & Privacy Policy","Pocket Games v1.1.0 - Developer: Khadem Sadman Basir - 100% Offline App. © 2026 Khadem Sadman Basir. All Rights Reserved."), style: [styles.drawerItem, { marginTop: 10 }] },
 h(Ionicons, { name: "shield-checkmark", size: 18, color: theme.accent }),
 h(Text, { style: [styles.drawerItemText, { color: theme.text }] }, "About & Privacy")
 ),
-h(Text, { style: { color: theme.subtext, fontSize: 11, textAlign: "center", marginTop: 18, marginBottom: 14, fontWeight: "700" } }, "v1.0.1 • © 2026 Khadem Sadman Basir")
+h(Text, { style: { color: theme.subtext, fontSize: 11, textAlign: "center", marginTop: 18, marginBottom: 14, fontWeight: "700" } }, "v1.1.0 • © 2026 Khadem Sadman Basir")
 ),
 h(TouchableOpacity, { style: { flex: 1 }, onPress: () => setDrawerOpen(false) })
 )
@@ -246,7 +271,7 @@ h(Modal, { visible: !!activeSession, animationType: "slide", onRequestClose: () 
 h(SafeAreaView, { style: [styles.container, { backgroundColor: theme.bg }] },
 activeSession && h(React.Fragment, null,
 h(View, { style: [styles.header, { backgroundColor: theme.header, borderBottomColor: theme.cardBorder }] },
-h(TouchableOpacity, { onPress: () => setActiveSession(null), style: styles.iconBtn }, h(Ionicons, { name: "arrow-back", size: 24, color: theme.text })),
+h(TouchableOpacity, { onPress: () => { setActiveSession(null); if (homeAudioRef.current) homeAudioRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + sfxOn + "," + musicOn + ",'home');true;"); }, style: styles.iconBtn }, h(Ionicons, { name: "arrow-back", size: 24, color: theme.text })),
 h(Text, { style: [styles.headerTitle, { color: theme.text, flex: 1, marginLeft: 10 }], numberOfLines: 1 }, activeSession.game.name),
 h(TouchableOpacity, { onPress: () => { const n = !sfxOn; setSfxOn(n); persist({ sfxOn: n }); syncWebAudio(n, musicOn); }, style: [styles.audioToggleBtn, { backgroundColor: sfxOn ? theme.accentSoft : "transparent", borderColor: theme.cardBorder }] },
 h(Ionicons, { name: sfxOn ? "volume-high" : "volume-mute", size: 18, color: sfxOn ? theme.accent : theme.subtext })
