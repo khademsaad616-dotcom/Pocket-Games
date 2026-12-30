@@ -48,6 +48,17 @@ export default function App() {
       h(Ionicons, { name: isDark ? "planet" : "sunny", size: 28, color: theme.accent })
     )
   );
+  const totalWins = useMemo(() => Object.values(scores).reduce((a, b) => a + (Number(b) > 0 ? 1 : 0), 0), [scores]);
+  const renderHero = () => h(View, { style: { marginBottom: 14, borderRadius: 18, padding: 14, borderWidth: 1.5, borderColor: theme.accent, backgroundColor: theme.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' } },
+    h(View, { style: { flex: 1, paddingRight: 10 } },
+      h(Text, { style: { fontSize: 11, fontWeight: '800', letterSpacing: 1, color: theme.accent } }, theme.mode === 'dark' ? 'NEON ARCADE EDITION' : 'SUNLIT CLASSIC EDITION'),
+      h(Text, { style: { fontSize: 16, fontWeight: '900', color: theme.text, marginTop: 2 } }, '32 Offline Mini-Games'),
+      h(Text, { style: { fontSize: 12, color: theme.subtext, marginTop: 2 } }, 'Games Played & Won: ' + totalWins + ' / 32')
+    ),
+    h(View, { style: { width: 48, height: 48, borderRadius: 15, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.cardBorder } },
+      h(Ionicons, { name: theme.mode === 'dark' ? 'planet' : 'sunny', size: 24, color: theme.accent })
+    )
+  );
   const activeThemeKey = themePref === "system" ? (sysScheme === "light" ? "light" : "dark") : themePref;
   const theme = THEMES[activeThemeKey];
 
@@ -197,6 +208,7 @@ export default function App() {
       h(TextInput, { value: searchText, onChangeText: setSearchText, placeholder: "Search 32 offline games...", placeholderTextColor: theme.subtext, style: [styles.searchInput, { color: theme.text }], autoFocus: true })
     ),
     h(FlatList, { data: displayedGames, keyExtractor: (item) => item.id, numColumns: 2, ListHeaderComponent: renderHeroBanner,
+      ListHeaderComponent: renderHero,
       renderItem: renderCard, contentContainerStyle: styles.gridContent, columnWrapperStyle: styles.gridRow, showsVerticalScrollIndicator: false }),
     h(Modal, { visible: drawerOpen, transparent: true, animationType: "fade", onRequestClose: () => setDrawerOpen(false) },
       h(View, { style: styles.drawerOverlay },
