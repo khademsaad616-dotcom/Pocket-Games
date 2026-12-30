@@ -1,6 +1,7 @@
 const React = require("react");
 const { useState, useEffect, useRef, useMemo } = React;
-const { StyleSheet, Text, View, FlatList, TouchableOpacity, TextInput, Modal, SafeAreaView, StatusBar, useColorScheme, Switch, ScrollView, BackHandler, Alert } = require("react-native");
+const { StyleSheet, Text, View, FlatList, TouchableOpacity, TextInput, Modal, SafeAreaView, StatusBar,
+  Vibration, useColorScheme, Switch, ScrollView, BackHandler, Alert } = require("react-native");
 const { WebView } = require("react-native-webview");
 const AsyncStorage = require("@react-native-async-storage/async-storage").default;
 const { Ionicons } = require("@expo/vector-icons");
@@ -40,7 +41,7 @@ export default function App() {
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (activeSession) { setActiveSession(null); if (lobbyRef.current) lobbyRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + sfxOn + "," + musicOn + ",'home');true;"); return true; }
+      if (activeSession) { setActiveSession(null); setLobbyKey(k => k + 1); return true; }
       if (setupGame) { setSetupGame(null); return true; }
       if (drawerOpen) { setDrawerOpen(false); return true; }
       return false;
@@ -185,7 +186,6 @@ export default function App() {
       h(Ionicons, { name: "search", size: 18, color: theme.subtext }),
       h(TextInput, { value: searchText, onChangeText: setSearchText, placeholder: "Search 32 offline games...", placeholderTextColor: theme.subtext, style: [styles.searchInput, { color: theme.text }], autoFocus: true })
     ),
-    h(View, { pointerEvents: "none", style: { position: "absolute", width: 1, height: 1, opacity: 0.01 } }, h(WebView, { ref: lobbyRef, originWhitelist: ["*"], source: { html: "<!DOCTYPE html><html><body><script>" + AUDIO_SCRIPT + ";window.updateAudioSettings(true,true,'home');</script></body></html>" }, javaScriptEnabled: true, mediaPlaybackRequiresUserAction: false, onLoadEnd: () => { if (lobbyRef.current) lobbyRef.current.injectJavaScript("window.updateAudioSettings(" + sfxOn + "," + (musicOn && !activeSession) + ",'home');true;"); } })),
     h(View, { pointerEvents: "none", style: { position: "absolute", width: 1, height: 1, opacity: 0.01 } }, h(WebView, { key: "lobby-" + lobbyKey, ref: lobbyRef, originWhitelist: ["*"], source: { html: "<!DOCTYPE html><html><body ontouchstart=\"\"><script>" + AUDIO_SCRIPT + "\nif(window.updateAudioSettings)window.updateAudioSettings(" + sfxOn + "," + (musicOn && !activeSession) + ",'home');</script></body></html>" }, javaScriptEnabled: true, mediaPlaybackRequiresUserAction: false })),
     h(FlatList, { data: displayedGames, keyExtractor: (item) => item.id, numColumns: 2, ListHeaderComponent: renderHero,
       renderItem: renderCard, contentContainerStyle: styles.gridContent, columnWrapperStyle: styles.gridRow, showsVerticalScrollIndicator: false }),
@@ -258,7 +258,7 @@ h(Modal, { visible: !!activeSession, animationType: "slide", onRequestClose: () 
 h(SafeAreaView, { style: [styles.container, { backgroundColor: theme.bg }] },
 activeSession && h(React.Fragment, null,
 h(View, { style: [styles.header, { backgroundColor: theme.header, borderBottomColor: theme.cardBorder }] },
-h(TouchableOpacity, { onPress: () => { setActiveSession(null); if (lobbyRef.current) lobbyRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + sfxOn + "," + musicOn + ",'home');true;"); }, style: styles.iconBtn }, h(Ionicons, { name: "arrow-back", size: 24, color: theme.text })),
+h(TouchableOpacity, { onPress: () => { setActiveSession(null); setLobbyKey(k => k + 1); }, style: styles.iconBtn }, h(Ionicons, { name: "arrow-back", size: 24, color: theme.text })),
 h(Text, { style: [styles.headerTitle, { color: theme.text, flex: 1, marginLeft: 10 }], numberOfLines: 1 }, activeSession.game.name),
 h(TouchableOpacity, { onPress: () => { const n = !sfxOn; setSfxOn(n); persist({ sfxOn: n }); syncWebAudio(n, musicOn); }, style: [styles.audioToggleBtn, { backgroundColor: sfxOn ? theme.accentSoft : "transparent", borderColor: theme.cardBorder }] },
 h(Ionicons, { name: sfxOn ? "volume-high" : "volume-mute", size: 18, color: sfxOn ? theme.accent : theme.subtext })
@@ -276,7 +276,7 @@ h(WebView, { key: webKey, ref: webRef, originWhitelist: ["*"], source: { html: g
 }
 const styles = StyleSheet.create({
 container: { flex: 1 },
-header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1 },
+header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 36) + 12 : 54, paddingBottom: 12, borderBottomWidth: 1 },
 headerTitle: { fontSize: 19, fontWeight: "800", letterSpacing: 0.3 },
 iconBtn: { padding: 6 },
 sortBtn: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, borderWidth: 1 },
