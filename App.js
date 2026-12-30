@@ -1,12 +1,14 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
-import { StyleSheet, Text, View, FlatList, TouchableOpacity, TextInput, Modal, SafeAreaView, StatusBar, useColorScheme, Switch, ScrollView } from "react-native";
-import { WebView } from "react-native-webview";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Ionicons } from "@expo/vector-icons";
-import { THEMES, GAMES } from "./src/config";
-import { configureOfflineReminders } from "./src/notifications";
-import { AUDIO_SCRIPT } from "./src/audioEngine";
-import { getGameHtml } from "./src/games/gameEngine";
+const React = require("react");
+const { useState, useEffect, useRef, useMemo } = React;
+const { StyleSheet, Text, View, FlatList, TouchableOpacity, TextInput, Modal, SafeAreaView, StatusBar, useColorScheme, Switch, ScrollView, BackHandler, Alert } = require("react-native");
+const { WebView } = require("react-native-webview");
+const AsyncStorage = require("@react-native-async-storage/async-storage").default;
+const { Ionicons } = require("@expo/vector-icons");
+const { THEMES, GAMES } = require("./src/config");
+const { configureOfflineReminders } = require("./src/notifications");
+const { AUDIO_SCRIPT } = require("./src/audioEngine");
+const { getGameHtml } = require("./src/games/gameEngine");
+const h = React.createElement;
 
 export default function App() {
   const sysScheme = useColorScheme();
@@ -22,7 +24,6 @@ export default function App() {
   const [notifEnabled, setNotifEnabled] = useState(true);
   const [sfxOn, setSfxOn] = useState(true);
   const [musicOn, setMusicOn] = useState(true);
-
   const [setupGame, setSetupGame] = useState(null);
   const [selectedMode, setSelectedMode] = useState("ai");
   const [ludoBots, setLudoBots] = useState(1);
@@ -75,9 +76,7 @@ export default function App() {
     persist({ favs: next });
   };
 
-  const cycleSort = () => {
-    setSortMode((prev) => (prev === "az" ? "za" : prev === "za" ? "recent" : "az"));
-  };
+  const cycleSort = () => setSortMode((p) => (p === "az" ? "za" : p === "za" ? "recent" : "az"));
 
   const displayedGames = useMemo(() => {
     let list = [...GAMES];
@@ -88,13 +87,11 @@ export default function App() {
     }
     if (sortMode === "az") list.sort((a, b) => a.name.localeCompare(b.name));
     else if (sortMode === "za") list.sort((a, b) => b.name.localeCompare(a.name));
-    else if (sortMode === "recent") {
+    else {
       list.sort((a, b) => {
-        const ia = recentIds.indexOf(a.id);
-        const ib = recentIds.indexOf(b.id);
+        const ia = recentIds.indexOf(a.id), ib = recentIds.indexOf(b.id);
         if (ia === -1 && ib === -1) return a.name.localeCompare(b.name);
-        if (ia === -1) return 1;
-        if (ib === -1) return -1;
+        if (ia === -1) return 1; if (ib === -1) return -1;
         return ia - ib;
       });
     }
@@ -117,18 +114,15 @@ export default function App() {
     setActiveSession({ game, mode, bots });
   };
 
-  const syncWebAudio = (nextSfx, nextMusic) => {
-    if (webRef.current) {
-      webRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + nextSfx + ", " + nextMusic + "); true;");
-    }
+  const syncWebAudio = (ns, nm) => {
+    if (webRef.current) webRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + ns + "," + nm + ");true;");
   };
 
   const handleWebMessage = (event) => {
     try {
       const msg = JSON.parse(event.nativeEvent.data);
       if (msg.type === "SCORE" && activeSession) {
-        const gid = activeSession.game.id;
-        const val = Number(msg.value) || 0;
+        const gid = activeSession.game.id, val = Number(msg.value) || 0;
         if (val > (scores[gid] || 0)) {
           const nextScores = { ...scores, [gid]: val };
           setScores(nextScores);
@@ -140,136 +134,132 @@ export default function App() {
 
   const renderCard = ({ item }) => {
     if (item.comingSoon) {
-      return (
-        <View style={[styles.card, { backgroundColor: theme.comingSoonBg, borderColor: theme.cardBorder, borderStyle: "dashed" }]}>
-          <View style={[styles.iconCircle, { backgroundColor: theme.accentSoft }]}>
-            <Ionicons name="hourglass-outline" size={32} color={theme.accent} />
-          </View>
-          <Text style={[styles.gameTitle, { color: theme.subtext }]} numberOfLines={1}>More Coming Soon...</Text>
-          <Text style={{ fontSize: 11, color: theme.subtext, marginTop: 4 }}>Stay Tuned!</Text>
-        </View>
+      return h(View, { style: [styles.card, { backgroundColor: theme.comingSoonBg, borderColor: theme.cardBorder, borderStyle: "dashed" }] },
+        h(View, { style: [styles.iconCircle, { backgroundColor: theme.accentSoft }] }, h(Ionicons, { name: "hourglass-outline", size: 32, color: theme.accent })),
+        h(Text, { style: [styles.gameTitle, { color: theme.subtext }], numberOfLines: 1 }, "More Coming Soon..."),
+        h(Text, { style: { fontSize: 11, color: theme.subtext, marginTop: 4 } }, "Stay Tuned!")
       );
     }
-    const isFav = favs.includes(item.id);
-    const best = scores[item.id] || 0;
-    return (
-      <TouchableOpacity activeOpacity={0.82} onPress={() => handleCardPress(item)} style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        <View style={[styles.iconCircle, { backgroundColor: item.color + "22" }]}>
-          <Ionicons name={item.icon} size={34} color={item.color} />
-        </View>
-        <Text style={[styles.gameTitle, { color: theme.text }]} numberOfLines={1}>{item.name}</Text>
-        <View style={styles.cardBottomRow}>
-          <TouchableOpacity onPress={() => toggleFav(item.id)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Ionicons name={isFav ? "heart" : "heart-outline"} size={20} color={isFav ? theme.heart : theme.subtext} />
-          </TouchableOpacity>
-          <View style={styles.scorePill}>
-            <Ionicons name="trophy" size={12} color={theme.gold} />
-            <Text style={[styles.scoreText, { color: theme.subtext }]}> {best} {item.unit}</Text>
-          </View>
-        </View>
-      </TouchableOpacity>
+    const isFav = favs.includes(item.id), best = scores[item.id] || 0;
+    return h(TouchableOpacity, { activeOpacity: 0.82, onPress: () => handleCardPress(item), style: [styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }] },
+      h(View, { style: [styles.iconCircle, { backgroundColor: item.color + "22" }] }, h(Ionicons, { name: item.icon, size: 34, color: item.color })),
+      h(Text, { style: [styles.gameTitle, { color: theme.text }], numberOfLines: 1 }, item.name),
+      h(View, { style: styles.cardBottomRow },
+        h(TouchableOpacity, { onPress: () => toggleFav(item.id), hitSlop: { top: 10, bottom: 10, left: 10, right: 10 } },
+          h(Ionicons, { name: isFav ? "heart" : "heart-outline", size: 20, color: isFav ? theme.heart : theme.subtext })
+        ),
+        h(View, { style: styles.scorePill },
+          h(Ionicons, { name: "trophy", size: 12, color: theme.gold }),
+          h(Text, { style: [styles.scoreText, { color: theme.subtext }] }, " " + best + " " + item.unit)
+        )
+      )
     );
   };
 
-  return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
-      <StatusBar barStyle={theme.mode === "dark" ? "light-content" : "dark-content"} backgroundColor={theme.header} />
-      <View style={[styles.header, { backgroundColor: theme.header, borderBottomColor: theme.cardBorder }]}>
-        <TouchableOpacity onPress={() => setDrawerOpen(true)} style={styles.iconBtn}>
-          <Ionicons name="menu" size={26} color={theme.text} />
-        </TouchableOpacity>
-        <View style={{ flex: 1, marginLeft: 10 }}>
-          <Text style={[styles.headerTitle, { color: theme.text }]}>Pocket Games</Text>
-          <Text style={{ fontSize: 11, color: theme.accent }}>{onlyFavs ? "Favorites (" + favs.length + ")" : "32 Offline Games"}</Text>
-        </View>
-        <TouchableOpacity onPress={cycleSort} style={[styles.sortBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}>
-          <Ionicons name="swap-vertical" size={14} color={theme.accent} />
-          <Text style={[styles.sortText, { color: theme.accent }]}>{sortMode === "az" ? "A-Z" : sortMode === "za" ? "Z-A" : "Recent"}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => { setSearchOpen((s) => !s); setSearchText(""); }} style={[styles.iconBtn, { marginLeft: 6 }]}>
-          <Ionicons name={searchOpen ? "close" : "search"} size={22} color={theme.text} />
-        </TouchableOpacity>
-      </View>
-
-      {searchOpen && (
-        <View style={[styles.searchBox, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <Ionicons name="search" size={18} color={theme.subtext} />
-          <TextInput value={searchText} onChangeText={setSearchText} placeholder="Search 32 offline games..." placeholderTextColor={theme.subtext} style={[styles.searchInput, { color: theme.text }]} autoFocus />
-        </View>
-      )}
-
-      <FlatList data={displayedGames} keyExtractor={(item) => item.id} numColumns={2} renderItem={renderCard} contentContainerStyle={styles.gridContent} columnWrapperStyle={styles.gridRow} showsVerticalScrollIndicator={false} />
-
-      <Modal visible={drawerOpen} transparent animationType="fade" onRequestClose={() => setDrawerOpen(false)}>
-        <View style={styles.drawerOverlay}>
-          <ScrollView style={[styles.drawerPanel, { backgroundColor: theme.drawer, borderRightColor: theme.cardBorder }]}>
-            <View style={styles.drawerHeader}>
-              <Text style={[styles.drawerTitle, { color: theme.accent }]}>Pocket Games</Text>
-              <TouchableOpacity onPress={() => setDrawerOpen(false)}><Ionicons name="close" size={24} color={theme.text} /></TouchableOpacity>
-            </View>
-            <TouchableOpacity onPress={() => { setOnlyFavs(false); setDrawerOpen(false); }} style={[styles.drawerItem, !onlyFavs && { backgroundColor: theme.accentSoft }]}>
-              <Ionicons name="game-controller" size={20} color={theme.accent} />
-              <Text style={[styles.drawerItemText, { color: theme.text }]}>All Games (32)</Text>
-<TouchableOpacity onPress={() => { setOnlyFavs(true); setDrawerOpen(false); }} style={[styles.drawerItem, onlyFavs && { backgroundColor: theme.accentSoft }]}>
-{["system", "dark", "light"].map((m) => (
-<TouchableOpacity key={m} onPress={() => { setThemePref(m); persist({ themePref: m }); }} style={[styles.drawerItem, themePref === m && { backgroundColor: theme.accentSoft }]}>
-<Ionicons name={m === "system" ? "phone-portrait" : m === "dark" ? "moon" : "sunny"} size={18} color={theme.accent} />
-))}
-<Switch value={sfxOn} onValueChange={(v) => { setSfxOn(v); persist({ sfxOn: v }); }} />
-
-<Switch value={musicOn} onValueChange={(v) => { setMusicOn(v); persist({ musicOn: v }); }} />
-
-
-<View style={{ flex: 1 }}>
-<Switch value={notifEnabled} onValueChange={(v) => { setNotifEnabled(v); persist({ notifEnabled: v }); configureOfflineReminders(v); }} />
-
-
-<TouchableOpacity style={{ flex: 1 }} onPress={() => setDrawerOpen(false)} />
-
-<Modal visible={!!setupGame} transparent animationType="slide" onRequestClose={() => setSetupGame(null)}>
-
-{setupGame && (
-<View style={[styles.setupCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-{setupGame.modes.map((m) => (
-<TouchableOpacity key={m} onPress={() => { setSelectedMode(m); setLudoBots(1); }} style={[styles.modeBtn, { borderColor: selectedMode === m ? theme.accent : theme.cardBorder }, selectedMode === m && { backgroundColor: theme.accentSoft }]}>
-))}
-
-{(setupGame.id === "ludo" || setupGame.id === "snakesladders") && (
-<View style={{ marginTop: 12 }}>
-{Array.from({ length: parseInt(selectedMode, 10) || 2 }, (_, idx) => idx).map((b) => (
-<TouchableOpacity key={b} onPress={() => setLudoBots(b)} style={[styles.modeBtn, { borderColor: ludoBots === b ? theme.accent : theme.cardBorder }, ludoBots === b && { backgroundColor: theme.accentSoft }]}>
-))}
-
-
-)}
-
-<TouchableOpacity onPress={() => setSetupGame(null)} style={[styles.cancelBtn, { borderColor: theme.cardBorder }]}>
-<TouchableOpacity onPress={() => launchGame(setupGame, selectedMode, ludoBots)} style={[styles.playBtn, { backgroundColor: theme.accent }]}>
-)}
-
-<Modal visible={!!activeSession} animationType="slide" onRequestClose={() => setActiveSession(null)}>
-<SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
-{activeSession && (
-<>
-<View style={[styles.header, { backgroundColor: theme.header, borderBottomColor: theme.cardBorder }]}>
-<TouchableOpacity onPress={() => setActiveSession(null)} style={styles.iconBtn}>
-
-<TouchableOpacity onPress={() => { const n = !sfxOn; setSfxOn(n); persist({ sfxOn: n }); syncWebAudio(n, musicOn); }} style={[styles.audioToggleBtn, { backgroundColor: sfxOn ? theme.accentSoft : "transparent", borderColor: theme.cardBorder }]}>
-<Ionicons name={sfxOn ? "volume-high" : "volume-mute"} size={18} color={sfxOn ? theme.accent : theme.subtext} />
-
-<TouchableOpacity onPress={() => { const n = !musicOn; setMusicOn(n); persist({ musicOn: n }); syncWebAudio(sfxOn, n); }} style={[styles.audioToggleBtn, { backgroundColor: musicOn ? theme.accentSoft : "transparent", borderColor: theme.cardBorder, marginLeft: 6 }]}>
-<Ionicons name={musicOn ? "musical-notes" : "musical-notes-outline"} size={18} color={musicOn ? theme.accent : theme.subtext} />
-
-<TouchableOpacity onPress={() => setWebKey((k) => k + 1)} style={[styles.iconBtn, { marginLeft: 6 }]}>
-
-
-
-<WebView key={webKey} ref={webRef} originWhitelist={["*"]} source={{ html: getGameHtml(activeSession.game, activeSession.mode, activeSession.bots, theme, sfxOn, musicOn, AUDIO_SCRIPT) }} onMessage={handleWebMessage} javaScriptEnabled domStorageEnabled style={{ flex: 1, backgroundColor: theme.bg }} />
-</>
-)}
-
-
-
+  return h(SafeAreaView, { style: [styles.container, { backgroundColor: theme.bg }] },
+    h(StatusBar, { barStyle: theme.mode === "dark" ? "light-content" : "dark-content", backgroundColor: theme.header }),
+    h(View, { style: [styles.header, { backgroundColor: theme.header, borderBottomColor: theme.cardBorder }] },
+      h(TouchableOpacity, { onPress: () => setDrawerOpen(true), style: styles.iconBtn }, h(Ionicons, { name: "menu", size: 26, color: theme.text })),
+      h(View, { style: { flex: 1, marginLeft: 10 } },
+        h(Text, { style: [styles.headerTitle, { color: theme.text }] }, "Pocket Games"),
+        h(Text, { style: { fontSize: 11, color: theme.accent } }, onlyFavs ? "Favorites (" + favs.length + ")" : "32 Offline Games")
+      ),
+      h(TouchableOpacity, { onPress: cycleSort, style: [styles.sortBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }] },
+        h(Ionicons, { name: "swap-vertical", size: 14, color: theme.accent }),
+        h(Text, { style: [styles.sortText, { color: theme.accent }] }, sortMode === "az" ? "A-Z" : sortMode === "za" ? "Z-A" : "Recent")
+      ),
+      h(TouchableOpacity, { onPress: () => { setSearchOpen((s) => !s); setSearchText(""); }, style: [styles.iconBtn, { marginLeft: 6 }] },
+        h(Ionicons, { name: searchOpen ? "close" : "search", size: 22, color: theme.text })
+      )
+    ),
+    searchOpen && h(View, { style: [styles.searchBox, { backgroundColor: theme.card, borderColor: theme.cardBorder }] },
+      h(Ionicons, { name: "search", size: 18, color: theme.subtext }),
+      h(TextInput, { value: searchText, onChangeText: setSearchText, placeholder: "Search 32 offline games...", placeholderTextColor: theme.subtext, style: [styles.searchInput, { color: theme.text }], autoFocus: true })
+    ),
+    h(FlatList, { data: displayedGames, keyExtractor: (item) => item.id, numColumns: 2, renderItem: renderCard, contentContainerStyle: styles.gridContent, columnWrapperStyle: styles.gridRow, showsVerticalScrollIndicator: false }),
+    h(Modal, { visible: drawerOpen, transparent: true, animationType: "fade", onRequestClose: () => setDrawerOpen(false) },
+      h(View, { style: styles.drawerOverlay },
+        h(ScrollView, { style: [styles.drawerPanel, { backgroundColor: theme.drawer, borderRightColor: theme.cardBorder }] },
+          h(View, { style: styles.drawerHeader },
+            h(Text, { style: [styles.drawerTitle, { color: theme.accent }] }, "Pocket Games"),
+            h(TouchableOpacity, { onPress: () => setDrawerOpen(false) }, h(Ionicons, { name: "close", size: 24, color: theme.text }))
+          ),
+h(TouchableOpacity, { onPress: () => { setOnlyFavs(false); setDrawerOpen(false); }, style: [styles.drawerItem, !onlyFavs && { backgroundColor: theme.accentSoft }] },
+h(Ionicons, { name: "game-controller", size: 20, color: theme.accent }),
+h(Text, { style: [styles.drawerItemText, { color: theme.text }] }, "All Games (32)")
+),
+h(TouchableOpacity, { onPress: () => { setOnlyFavs(true); setDrawerOpen(false); }, style: [styles.drawerItem, onlyFavs && { backgroundColor: theme.accentSoft }] },
+h(Ionicons, { name: "heart", size: 20, color: theme.heart }),
+h(Text, { style: [styles.drawerItemText, { color: theme.text }] }, "Favorites (" + favs.length + ")")
+),
+h(Text, { style: [styles.sectionLabel, { color: theme.subtext }] }, "THEME"),
+["system", "dark", "light"].map((m) => h(TouchableOpacity, { key: m, onPress: () => { setThemePref(m); persist({ themePref: m }); }, style: [styles.drawerItem, themePref === m && { backgroundColor: theme.accentSoft }] },
+h(Ionicons, { name: m === "system" ? "phone-portrait" : m === "dark" ? "moon" : "sunny", size: 18, color: theme.accent }),
+h(Text, { style: [styles.drawerItemText, { color: theme.text }] }, m === "system" ? "System Default" : m === "dark" ? "Dark Neon" : "Warm Light")
+)),
+h(Text, { style: [styles.sectionLabel, { color: theme.subtext }] }, "AUDIO & ALERTS"),
+h(View, { style: styles.switchRow }, h(Text, { style: { color: theme.text, fontSize: 15 } }, "SFX Sound"), h(Switch, { value: sfxOn, onValueChange: (v) => { setSfxOn(v); persist({ sfxOn: v }); } })),
+h(View, { style: styles.switchRow }, h(Text, { style: { color: theme.text, fontSize: 15 } }, "Background Music"), h(Switch, { value: musicOn, onValueChange: (v) => { setMusicOn(v); persist({ musicOn: v }); } })),
+h(View, { style: styles.switchRow },
+h(View, { style: { flex: 1 } }, h(Text, { style: { color: theme.text, fontSize: 15 } }, "12h Reminder"), h(Text, { style: { color: theme.subtext, fontSize: 11 } }, "Offline alert every 12h")),
+h(Switch, { value: notifEnabled, onValueChange: (v) => { setNotifEnabled(v); persist({ notifEnabled: v }); configureOfflineReminders(v); } })
+),
+h(TouchableOpacity, { onPress: () => Alert.alert("About & Privacy Policy","Pocket Games v1.0.0 - Developer: Khadem Sadman Basir - 100% Offline App. © 2026 Khadem Sadman Basir. All Rights Reserved."), style: [styles.drawerItem, { marginTop: 10 }] },
+h(Ionicons, { name: "shield-checkmark", size: 18, color: theme.accent }),
+h(Text, { style: [styles.drawerItemText, { color: theme.text }] }, "About & Privacy")
+),
+h(Text, { style: { color: theme.subtext, fontSize: 11, textAlign: "center", marginTop: 18, marginBottom: 14, fontWeight: "700" } }, "v1.0.0 • © 2026 Khadem Sadman Basir")
+),
+h(TouchableOpacity, { style: { flex: 1 }, onPress: () => setDrawerOpen(false) })
+)
+),
+h(Modal, { visible: !!setupGame, transparent: true, animationType: "slide", onRequestClose: () => setSetupGame(null) },
+h(View, { style: styles.modalOverlay },
+setupGame && h(View, { style: [styles.setupCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }] },
+h(Text, { style: [styles.setupTitle, { color: theme.text }] }, setupGame.name),
+h(Text, { style: [styles.setupDesc, { color: theme.subtext }] }, setupGame.desc),
+h(Text, { style: [styles.sectionLabel, { color: theme.accent }] }, "SELECT MODE"),
+h(View, { style: styles.modeRow },
+setupGame.modes.map((m) => h(TouchableOpacity, { key: m, onPress: () => { setSelectedMode(m); setLudoBots(1); }, style: [styles.modeBtn, { borderColor: selectedMode === m ? theme.accent : theme.cardBorder }, selectedMode === m && { backgroundColor: theme.accentSoft }] },
+h(Text, { style: { color: theme.text, fontWeight: "700" } }, m === "ai" ? "Vs Smart AI" : m === "2p" ? "2 Players" : m === "3p" ? "3 Players" : m === "4p" ? "4 Players" : m === "5p" ? "5 Players" : m === "6p" ? "6 Players" : m.toUpperCase())
+))
+),
+(setupGame.id === "ludo" || setupGame.id === "snakesladders") && h(View, { style: { marginTop: 12 } },
+h(Text, { style: [styles.sectionLabel, { color: theme.accent }] }, "AI BOTS COUNT"),
+h(View, { style: styles.modeRow },
+Array.from({ length: parseInt(selectedMode, 10) || 2 }, (_, idx) => idx).map((b) => h(TouchableOpacity, { key: b, onPress: () => setLudoBots(b), style: [styles.modeBtn, { borderColor: ludoBots === b ? theme.accent : theme.cardBorder }, ludoBots === b && { backgroundColor: theme.accentSoft }] },
+h(Text, { style: { color: theme.text, fontWeight: "700" } }, b === 0 ? "All Human" : b + " AI")
+))
+)
+),
+h(View, { style: styles.setupActions },
+h(TouchableOpacity, { onPress: () => setSetupGame(null), style: [styles.cancelBtn, { borderColor: theme.cardBorder }] }, h(Text, { style: { color: theme.subtext, fontWeight: "700" } }, "Cancel")),
+h(TouchableOpacity, { onPress: () => launchGame(setupGame, selectedMode, ludoBots), style: [styles.playBtn, { backgroundColor: theme.accent }] },
+h(Ionicons, { name: "play", size: 18, color: "#000" }),
+h(Text, { style: { color: "#000", fontWeight: "800", marginLeft: 6 } }, "PLAY NOW")
+)
+)
+)
+)
+),
+h(Modal, { visible: !!activeSession, animationType: "slide", onRequestClose: () => setActiveSession(null) },
+h(SafeAreaView, { style: [styles.container, { backgroundColor: theme.bg }] },
+activeSession && h(React.Fragment, null,
+h(View, { style: [styles.header, { backgroundColor: theme.header, borderBottomColor: theme.cardBorder }] },
+h(TouchableOpacity, { onPress: () => setActiveSession(null), style: styles.iconBtn }, h(Ionicons, { name: "arrow-back", size: 24, color: theme.text })),
+h(Text, { style: [styles.headerTitle, { color: theme.text, flex: 1, marginLeft: 10 }], numberOfLines: 1 }, activeSession.game.name),
+h(TouchableOpacity, { onPress: () => { const n = !sfxOn; setSfxOn(n); persist({ sfxOn: n }); syncWebAudio(n, musicOn); }, style: [styles.audioToggleBtn, { backgroundColor: sfxOn ? theme.accentSoft : "transparent", borderColor: theme.cardBorder }] },
+h(Ionicons, { name: sfxOn ? "volume-high" : "volume-mute", size: 18, color: sfxOn ? theme.accent : theme.subtext })
+),
+h(TouchableOpacity, { onPress: () => { const n = !musicOn; setMusicOn(n); persist({ musicOn: n }); syncWebAudio(sfxOn, n); }, style: [styles.audioToggleBtn, { backgroundColor: musicOn ? theme.accentSoft : "transparent", borderColor: theme.cardBorder, marginLeft: 6 }] },
+h(Ionicons, { name: musicOn ? "musical-notes" : "musical-notes-outline", size: 18, color: musicOn ? theme.accent : theme.subtext })
+),
+h(TouchableOpacity, { onPress: () => setWebKey((k) => k + 1), style: [styles.iconBtn, { marginLeft: 6 }] }, h(Ionicons, { name: "refresh", size: 22, color: theme.text }))
+),
+h(WebView, { key: webKey, ref: webRef, originWhitelist: ["*"], source: { html: getGameHtml(activeSession.game, activeSession.mode, activeSession.bots, theme, sfxOn, musicOn, AUDIO_SCRIPT) }, onMessage: handleWebMessage, javaScriptEnabled: true, domStorageEnabled: true, style: { flex: 1, backgroundColor: theme.bg } })
+)
+)
+)
 );
 }
 const styles = StyleSheet.create({
@@ -306,5 +296,5 @@ modeBtn: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, borderWi
 setupActions: { flexDirection: "row", marginTop: 22, gap: 12 },
 cancelBtn: { flex: 1, paddingVertical: 14, borderRadius: 14, borderWidth: 1, alignItems: "center" },
 playBtn: { flex: 2, flexDirection: "row", paddingVertical: 14, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-audioToggleBtn: { padding: 7, borderRadius: 10, borderWidth: 1 },
+audioToggleBtn: { padding: 7, borderRadius: 10, borderWidth: 1 }
 });

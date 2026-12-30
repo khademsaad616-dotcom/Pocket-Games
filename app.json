@@ -29,7 +29,10 @@
       "backgroundColor": "#0B0F19"
     },
     "extra": {
-      "copyright": "\u00a9 2026 Khadem Sadman Basir"
+      "copyright": "© 2026 Khadem Sadman Basir",
+      "eas": {
+        "projectId": "1be81247-a0d2-46da-9e04-dde14351d823"
+      }
     }
   }
 }
