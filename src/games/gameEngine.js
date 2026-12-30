@@ -37,7 +37,7 @@ const ARENA_STYLES = {
   "watersort":     { bg1: "#0A2B30", bg2: "#041214", pat: "dots" }
 };
 
-export function getGameHtml(game, mode, bots, theme, sfxOn, musicOn, audioScript) {
+export function getGameHtml(game, mode, bots, theme, sfxOn, musicOn, vibOn, audioScript) {
   const st = ARENA_STYLES[game.id] || { bg1: theme.card, bg2: theme.bg, pat: "grid" };
   const patCss = st.pat === "dots" ? "radial-gradient(" + game.color + "28 1.5px, transparent 1.5px)"
     : st.pat === "diag" ? "repeating-linear-gradient(45deg, " + game.color + "14 0 2px, transparent 2px 18px)"
@@ -46,15 +46,25 @@ export function getGameHtml(game, mode, bots, theme, sfxOn, musicOn, audioScript
     : "linear-gradient(" + game.color + "18 1px, transparent 1px), linear-gradient(90deg, " + game.color + "18 1px, transparent 1px)";
   const patSize = st.pat === "dots" ? "20px 20px" : st.pat === "stars" ? "36px 36px" : st.pat === "grid" ? "24px 24px" : "auto";
   return "<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no\">"
-    + "<style>*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}body{margin:0;background:radial-gradient(circle at 50% 35%, " + st.bg1 + ", " + st.bg2 + ");color:" + theme.text + ";font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;overflow:hidden}#status{font-size:14px;font-weight:700;padding:10px 18px;border-radius:22px;background:rgba(15,23,42,0.78);color:#F8FAFC;border:1.5px solid " + game.color + "88;box-shadow:0 4px 16px " + game.color + "33;margin-bottom:12px;text-align:center;min-width:270px}canvas{width:94vw;max-width:380px;height:auto;aspect-ratio:360/420;border-radius:20px;background-color:" + st.bg2 + ";background-image:" + patCss + ";background-size:" + patSize + ";border:2px solid " + game.color + ";box-shadow:0 12px 32px rgba(0,0,0,0.55), 0 0 18px " + game.color + "44}</style></head>"
-    + "<body><div id=\"status\">Starting...</div><div style=\"position:relative;display:flex;align-items:center;justify-content:center\"><canvas id=\"c\" width=\"360\" height=\"420\"></canvas><div id=\"ov\" style=\"display:none;position:absolute;inset:0;border-radius:20px;background:rgba(9,13,22,0.86);backdrop-filter:blur(6px);flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center\"><div style=\"font-size:13px;font-weight:800;letter-spacing:1.5px;color:#94A3B8;margin-bottom:8px\">MATCH FINISHED</div><div id=\"ovScore\" style=\"font-size:22px;font-weight:900;color:#FFFFFF;margin-bottom:22px;line-height:1.3\"></div><button onclick=\"location.reload()\" style=\"background:#00F5D4;color:#090D16;border:none;padding:15px 34px;border-radius:16px;font-size:17px;font-weight:900;box-shadow:0 6px 20px rgba(0,245,212,0.45)\">↻ RESTART</button></div></div><script>"
-    + "window.onerror=function(m){document.getElementById(\"status\").innerText=\"Err: \"+m;};"
+    + "<style>*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}body{margin:0;background:radial-gradient(circle at 50% 35%, " + st.bg1 + ", " + st.bg2 + ");color:" + theme.text + ";font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;padding-bottom:54px;overflow:hidden}#status{font-size:15px;font-weight:800;padding:11px 18px;border-radius:22px;background:rgba(15,23,42,0.85);color:#F8FAFC;border:1.5px solid " + game.color + ";box-shadow:0 4px 16px " + game.color + "44;margin-bottom:12px;text-align:center;min-width:280px;max-width:94vw}canvas{width:94vw;max-width:380px;height:auto;aspect-ratio:360/420;border-radius:20px;background-color:" + st.bg2 + ";background-image:" + patCss + ";background-size:" + patSize + ";border:2.5px solid " + game.color + ";box-shadow:0 12px 32px rgba(0,0,0,0.6), 0 0 20px " + game.color + "44}</style></head>"
+    + "<body><div id=\"status\">Starting...</div><canvas id=\"c\" width=\"360\" height=\"420\"></canvas>"
+    + "<div id=\"ov\" style=\"display:none;position:fixed;inset:0;z-index:999;background:rgba(5,8,17,0.86);backdrop-filter:blur(8px);flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center\">"
+    + "<div style=\"width:90%;max-width:330px;background:linear-gradient(145deg," + st.bg1 + "," + st.bg2 + ");border:2.5px solid " + game.color + ";border-radius:26px;padding:28px 22px;box-shadow:0 24px 60px rgba(0,0,0,0.85),0 0 30px " + game.color + "55\">"
+    + "<div style=\"font-size:12px;font-weight:900;letter-spacing:2.2px;color:" + game.color + ";margin-bottom:8px;text-transform:uppercase\">" + game.title + " • RESULT</div>"
+    + "<div id=\"ovScore\" style=\"font-size:23px;font-weight:900;color:#FFFFFF;margin-bottom:26px;line-height:1.35;text-shadow:0 2px 10px rgba(0,0,0,0.6)\"></div>"
+    + "<button id=\"rsBtn\" style=\"width:100%;background:" + game.color + ";color:#060A14;border:none;padding:16px 24px;border-radius:16px;font-size:18px;font-weight:900;letter-spacing:0.6px;box-shadow:0 8px 24px " + game.color + "66\">↻ PLAY AGAIN</button>"
+    + "</div></div><script>"
+    + "window.onerror=function(m){document.getElementById(\"status\").innerText=\"Err: \"+m;};\n"
+    + "window.VIB_ON=" + (!!vibOn) + ";\n"
+    + "window.vibrate=function(ms){if(!window.VIB_ON)return;try{if(navigator.vibrate)navigator.vibrate(ms||35);if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:\"VIBRATE\",ms:ms||35}));}catch(e){}};\n"
+    + "document.getElementById(\"rsBtn\").onclick=function(){if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(JSON.stringify({type:\"RESTART\"}));}else{location.reload();}};\n"
     + audioScript + "\n"
-    + "if(window.updateAudioSettings)window.updateAudioSettings(" + (!!sfxOn) + "," + (!!musicOn) + ",\"" + game.id + "\");"
-    + "const c=document.getElementById(\"c\"),ctx=c.getContext(\"2d\"),st=document.getElementById(\"status\");"
-    + "function vibrate(ms){if(window.vibrate)window.vibrate(ms);}function playSfx(t){if(window.playSfx)window.playSfx(t);}function updateAudioSettings(a,b,c){if(window.updateAudioSettings)window.updateAudioSettings(a,b,c);}function setStatus(t){st.innerText=t;if(/Wins|Over|Crashed|All Out|Solved|Full Time|Trapped|Draw|Checkmate|Stalemate|Caught|Invaded|Sliced|Missed|Hit Another/i.test(t)){var ov=document.getElementById(\"ov\");if(ov&&ov.style.display!==\"flex\"){document.getElementById(\"ovScore\").innerText=t;ov.style.display=\"flex\";}}}"
-    + "function report(v){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:\"SCORE\",value:v}));}"
-    + PACK1_JS + "\n" + PACK2_JS + "\n" + PACK3_JS
-    + "\ntry{init_" + game.id + "(c,ctx,\"" + mode + "\"," + (game.id === "ludo" || game.id === "snakesladders" ? (bots + ",report") : "report") + ");}catch(e){setStatus(\"Error: \"+e.message);}"
+    + "if(window.updateAudioSettings)window.updateAudioSettings(" + (!!sfxOn) + "," + (!!musicOn) + ",\"" + game.id + "\");\n"
+    + "const c=document.getElementById(\"c\"),ctx=c.getContext(\"2d\"),st=document.getElementById(\"status\");\n"
+    + "var isOverShown=false;function showDash(t){if(isOverShown)return;isOverShown=true;var ov=document.getElementById(\"ov\");if(ov){document.getElementById(\"ovScore\").innerText=t;ov.style.display=\"flex\";}}\n"
+    + "function setStatus(t){st.innerText=t;if(/Wins|Win!|Victory|Defeated|Over|Crashed|All Out|Solved|Full Time|Time Up|Finished|Trapped|Draw|Checkmate|Stalemate|Caught|Invaded|Sliced|Missed|Hit Another|3 Mistakes|Out of Moves/i.test(t)){setTimeout(function(){showDash(st.innerText);},320);}}\n"
+    + "function report(v){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:\"SCORE\",value:v}));}\n"
+    + PACK1_JS + "\n" + PACK2_JS + "\n" + PACK3_JS + "\n"
+    + "try{init_" + game.id + "(c,ctx,\"" + mode + "\"," + (game.id === "ludo" || game.id === "snakesladders" ? (bots + ",report") : "report") + ");}catch(e){setStatus(\"Error: \"+e.message);}"
     + "</script></body></html>";
 }

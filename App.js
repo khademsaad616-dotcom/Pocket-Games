@@ -127,18 +127,18 @@ export default function App() {
     if (webRef.current) webRef.current.injectJavaScript("window.updateAudioSettings && window.updateAudioSettings(" + ns + "," + nm + ");true;");
   };
 
-  const handleWebMessage = (event) => {
+  const handleWebMessage = (e) => {
     try {
-      const msg = JSON.parse(event.nativeEvent.data);
+      const msg = JSON.parse(e.nativeEvent.data);
       if (msg.type === "SCORE" && activeSession) {
-        const gid = activeSession.game.id, val = Number(msg.value) || 0;
-        if (val > (scores[gid] || 0)) {
-          const nextScores = { ...scores, [gid]: val };
-          setScores(nextScores);
-          persist({ scores: nextScores });
-        }
+        const gid = activeSession.game.id;
+        setScores(prev => { const next = { ...prev, [gid]: Math.max(prev[gid] || 0, Number(msg.value) || 0) }; persist({ scores: next }); return next; });
+      } else if (msg.type === "VIBRATE" && vibOn) {
+        try { Vibration.vibrate(msg.ms || 35); } catch (err) {}
+      } else if (msg.type === "RESTART") {
+        setWebKey(k => k + 1);
       }
-    } catch (e) {}
+    } catch (err) {}
   };
 
   const renderHero = () => h(View, { style: { marginBottom: 14, borderRadius: 18, padding: 14, borderWidth: 1.5, borderColor: theme.accent, backgroundColor: theme.card, flexDirection: "row", alignItems: "center", justifyContent: "space-between" } }, h(View, { style: { flex: 1, paddingRight: 10 } }, h(Text, { style: { fontSize: 11, fontWeight: "800", letterSpacing: 1, color: theme.accent } }, activeThemeKey === "dark" ? "NEON ARCADE EDITION" : "SUNLIT CLASSIC EDITION"), h(Text, { style: { fontSize: 16, fontWeight: "900", color: theme.text, marginTop: 2 } }, "32 Offline Mini-Games"), h(Text, { style: { fontSize: 12, color: theme.subtext, marginTop: 2 } }, "Played & Won: " + Object.values(scores || {}).filter(v => Number(v) > 0).length + " / 32")), h(View, { style: { width: 48, height: 48, borderRadius: 15, backgroundColor: theme.bg, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.cardBorder } }, h(Ionicons, { name: activeThemeKey === "dark" ? "planet" : "sunny", size: 24, color: theme.accent })));
@@ -276,7 +276,7 @@ h(WebView, { key: webKey, ref: webRef, originWhitelist: ["*"], source: { html: g
 }
 const styles = StyleSheet.create({
 container: { flex: 1 },
-header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 36) + 12 : 54, paddingBottom: 12, borderBottomWidth: 1 },
+header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingBottom: 68, paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 36) + 12 : 54, paddingBottom: 12, borderBottomWidth: 1 },
 headerTitle: { fontSize: 19, fontWeight: "800", letterSpacing: 0.3 },
 iconBtn: { padding: 6 },
 sortBtn: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, borderWidth: 1 },
