@@ -1,0 +1,54 @@
+name: Build & Release Android APK v2.0.1
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prebuild Android native project
+        run: npx expo prebuild --platform android --clean
+
+      - name: Build Release APK
+        run: cd android && ./gradlew assembleRelease
+
+      - name: Copy APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk Pocket-Games-v2.0.1.apk
+
+      - name: Publish GitHub Release v2.0.1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          (gh release delete v2.0.1 --yes --cleanup-tag 2>/dev/null || true)
+          sleep 2
+          gh release create v2.0.1 Pocket-Games-v2.0.1.apk \
+            --title "Pocket Games v2.0.1 [Playable - Reoptimised]" \
+            --notes "Official v2.0.1 release by Khadem Sadman Basir. Playable - Reoptimised: Full-Screen immersive game UI, Highest-IQ 16 Guti AI, pre-placed horizontal 3 Guti with 3-ply Minimax AI, exact Carrom Queen cover & opponent-pocket foul rules, classic Ludo board with colored home-stretch lanes, Pac-Man Ghost-Eater power pellets, Dino Run flying birds + Game Over dashboard, real fruit graphics + glowing blade swing in Fruit Slice, Brick Breaker 3.5s stage clear countdown, Turbo Car hold-and-drag steering, calibrated Space Invaders & Stack Tower speeds, strict grid-aligned Snake, and multi-stage Knife Hit."
