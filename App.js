@@ -216,11 +216,11 @@ h(View, { style: styles.switchRow },
 h(View, { style: { flex: 1 } }, h(Text, { style: { color: theme.text, fontSize: 15 } }, "12h Reminder"), h(Text, { style: { color: theme.subtext, fontSize: 11 } }, "Offline alert every 12h")),
 h(Switch, { value: notifEnabled, onValueChange: (v) => { setNotifEnabled(v); persist({ notifEnabled: v }); configureOfflineReminders(v); } })
 ),
-h(TouchableOpacity, { onPress: () => Alert.alert("About & Privacy Policy","Pocket Games v1.5.2 - Developer: Khadem Sadman Basir - 100% Offline App. © 2026 Khadem Sadman Basir. All Rights Reserved."), style: [styles.drawerItem, { marginTop: 10 }] },
+h(TouchableOpacity, { onPress: () => Alert.alert("About & Privacy Policy","Pocket Games v2.0.1 - Developer: Khadem Sadman Basir - 100% Offline App. © 2026 Khadem Sadman Basir. All Rights Reserved."), style: [styles.drawerItem, { marginTop: 10 }] },
 h(Ionicons, { name: "shield-checkmark", size: 18, color: theme.accent }),
 h(Text, { style: [styles.drawerItemText, { color: theme.text }] }, "About & Privacy")
 ),
-h(Text, { style: { color: theme.subtext, fontSize: 11, textAlign: "center", marginTop: 18, marginBottom: 14, fontWeight: "700" } }, "v1.5.2 • © 2026 Khadem Sadman Basir")
+h(Text, { style: { color: theme.subtext, fontSize: 11, textAlign: "center", marginTop: 18, marginBottom: 14, fontWeight: "700" } }, "v2.0.1 • © 2026 Khadem Sadman Basir")
 ),
 h(TouchableOpacity, { style: { flex: 1 }, onPress: () => setDrawerOpen(false) })
 )
