@@ -43,8 +43,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          OLD_NOTES=$(gh release view v2.1.2 --json body --jq .body 2>/dev/null || echo "Official v2.1.2 release by Khadem Sadman Basir.")
           (gh release delete v2.1.2 --yes --cleanup-tag 2>/dev/null || true)
           sleep 2
           gh release create v2.1.2 Pocket-Games-v2.1.2.apk \
             --title "Pocket Games v2.1.2 [Playable - Finish Optimised]" \
-            --notes "Official v2.1.2 release by Khadem Sadman Basir. Playable - Reoptimised: Full-Screen immersive game UI, Highest-IQ 16 Guti AI, pre-placed horizontal 3 Guti with 3-ply Minimax AI, exact Carrom Queen cover & opponent-pocket foul rules, classic Ludo board with colored home-stretch lanes, Pac-Man Ghost-Eater power pellets, Dino Run flying birds + Game Over dashboard, real fruit graphics + glowing blade swing in Fruit Slice, Brick Breaker 3.5s stage clear countdown, Turbo Car hold-and-drag steering, calibrated Space Invaders & Stack Tower speeds, strict grid-aligned Snake, and multi-stage Knife Hit."
+            --notes "$OLD_NOTES"
